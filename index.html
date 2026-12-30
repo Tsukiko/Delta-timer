@@ -736,7 +736,6 @@
       const gs = window.__TAURI__?.globalShortcut;
       if (!gs) return;
       try {
-        await gs.unregisterAll();
         const bindings = [
           ['F5', () => syncNetworkTime()],
           ['F6', () => resetTimer()],
@@ -747,7 +746,10 @@
         let count = 0;
         for (const [key, handler] of bindings) {
           try {
-            await gs.register(key, handler);
+            const already = await gs.isRegistered(key);
+            if (!already) {
+              await gs.register(key, handler);
+            }
             count++;
           } catch (e) {}
         }
@@ -757,7 +759,6 @@
 
     function closeApp() {
       if (window.__TAURI__?.window?.appWindow) {
-        window.__TAURI__.globalShortcut?.unregisterAll?.().catch(() => {});
         window.__TAURI__.window.appWindow.close();
       } else {
         window.close();
@@ -811,7 +812,9 @@
       requestAnimationFrame(tick);
     }
 
-    registerGlobalShortcuts();
+    window.addEventListener('load', () => {
+      setTimeout(registerGlobalShortcuts, 500);
+    });
     syncNetworkTime();
     setInterval(syncNetworkTime, 45000);
     requestAnimationFrame(tick);

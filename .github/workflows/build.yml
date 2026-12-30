@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: 20
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.88.0
 
       - name: Auto Scaffold Tauri Project & Inject HTML
         shell: powershell
@@ -36,7 +36,7 @@ jobs:
             },
             "package": {
               "productName": "DeltaTimer",
-              "version": "1.3.0"
+              "version": "1.3.1"
             },
             "tauri": {
               "allowlist": {
@@ -94,7 +94,7 @@ jobs:
           $utf8NoBom = New-Object System.Text.UTF8Encoding $false
           [System.IO.File]::WriteAllText("$PWD/src-tauri/tauri.conf.json", $json, $utf8NoBom)
 
-      - name: Enable Minimal Tauri Features in Cargo.toml
+      - name: Enable Minimal Tauri Features & Safe Windows Link Order
         shell: powershell
         run: |
           $utf8NoBom = New-Object System.Text.UTF8Encoding $false
@@ -103,8 +103,28 @@ jobs:
           $cargo = $cargo -replace 'features = \[\]', 'features = ["window-all", "global-shortcut-all", "http-request"]'
           [System.IO.File]::WriteAllText($cargoPath, $cargo, $utf8NoBom)
 
+          $buildRs = @'
+          fn main() {
+            #[cfg(target_os = "windows")]
+            println!("cargo:rustc-link-lib=dylib=synchronization");
+            tauri_build::build()
+          }
+          '@
+          [System.IO.File]::WriteAllText("$PWD/src-tauri/build.rs", $buildRs, $utf8NoBom)
+
       - name: Build EXE
         run: tauri build
+
+      - name: Verify EXE Does Not Import vertdll.dll
+        shell: powershell
+        run: |
+          $bytes = [System.IO.File]::ReadAllBytes("src-tauri/target/release/DeltaTimer.exe")
+          $ascii = [System.Text.Encoding]::ASCII.GetString($bytes)
+          if ($ascii -match "vertdll\.dll") {
+            Write-Error "FATAL: DeltaTimer.exe still references vertdll.dll!"
+            exit 1
+          }
+          Write-Host "OK: DeltaTimer.exe does not reference vertdll.dll"
 
       - name: Upload Portable EXE
         uses: actions/upload-artifact@v4
