@@ -36,17 +36,30 @@ jobs:
             },
             "package": {
               "productName": "DeltaTimer",
-              "version": "1.2.0"
+              "version": "1.3.0"
             },
             "tauri": {
               "allowlist": {
-                "all": true,
+                "all": false,
                 "window": {
-                  "all": true,
+                  "all": false,
                   "close": true,
                   "startDragging": true,
                   "setAlwaysOnTop": true,
-                  "setSize": true
+                  "setSize": true,
+                  "setIgnoreCursorEvents": true
+                },
+                "globalShortcut": {
+                  "all": true
+                },
+                "http": {
+                  "all": false,
+                  "request": true,
+                  "scope": [
+                    "https://acs.m.taobao.com/*",
+                    "https://f.m.suning.com/*",
+                    "https://api.pinduoduo.com/*"
+                  ]
                 }
               },
               "bundle": {
@@ -60,7 +73,7 @@ jobs:
                 ]
               },
               "security": {
-                "csp": null
+                "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://acs.m.taobao.com https://f.m.suning.com https://api.pinduoduo.com; img-src 'self' data:"
               },
               "windows": [
                 {
@@ -81,13 +94,13 @@ jobs:
           $utf8NoBom = New-Object System.Text.UTF8Encoding $false
           [System.IO.File]::WriteAllText("$PWD/src-tauri/tauri.conf.json", $json, $utf8NoBom)
 
-      - name: Enable Window Features in Cargo.toml
+      - name: Enable Minimal Tauri Features in Cargo.toml
         shell: powershell
         run: |
           $utf8NoBom = New-Object System.Text.UTF8Encoding $false
           $cargoPath = "$PWD/src-tauri/Cargo.toml"
           $cargo = Get-Content $cargoPath -Raw
-          $cargo = $cargo -replace 'features = \[\]', 'features = ["api-all"]'
+          $cargo = $cargo -replace 'features = \[\]', 'features = ["window-all", "global-shortcut-all", "http-request"]'
           [System.IO.File]::WriteAllText($cargoPath, $cargo, $utf8NoBom)
 
       - name: Build EXE
