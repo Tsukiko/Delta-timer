@@ -36,7 +36,7 @@ jobs:
             },
             "package": {
               "productName": "DeltaTimer",
-              "version": "1.3.2"
+              "version": "1.3.3"
             },
             "tauri": {
               "allowlist": {
@@ -75,7 +75,7 @@ jobs:
                 ]
               },
               "security": {
-                "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://acs.m.taobao.com https://f.m.suning.com https://api.pinduoduo.com; img-src 'self' data:"
+                "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://acs.m.taobao.com https://f.m.suning.com https://api.pinduoduo.com; img-src 'self' data:"
               },
               "windows": [
                 {

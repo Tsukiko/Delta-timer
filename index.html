@@ -310,7 +310,7 @@
   </style>
 </head>
 <body>
-  <button id="restoreGhostBtn" onclick="toggleGhostMode()">还原(F8)</button>
+  <button id="restoreGhostBtn" type="button">还原(F8)</button>
   <div id="clickThroughBadge">穿透中 · F9恢复</div>
 
   <div id="capsule">
@@ -320,11 +320,11 @@
         <span>✥ 按住拖动</span>
       </div>
       <div class="status-group">
-        <button class="icon-btn" onclick="syncNetworkTime()" title="校准网络时间 (F5)">校准</button>
-        <button class="icon-btn" onclick="toggleGhostMode()" title="纯字模式 (F8)">纯字</button>
-        <button id="passBtn" class="icon-btn" onclick="toggleClickThrough()" title="鼠标穿透 (F9)">穿透</button>
-        <button class="icon-btn" onclick="toggleDrawer()" title="展开设置">⚙</button>
-        <button class="icon-btn close" onclick="closeApp()" title="关闭">✕</button>
+        <button id="syncBtn" class="icon-btn" type="button" title="校准网络时间 (F5)">校准</button>
+        <button id="ghostBtn" class="icon-btn" type="button" title="纯字模式 (F8)">纯字</button>
+        <button id="passBtn" class="icon-btn" type="button" title="鼠标穿透 (F9)">穿透</button>
+        <button id="drawerBtn" class="icon-btn" type="button" title="展开设置">⚙</button>
+        <button id="closeBtn" class="icon-btn close" type="button" title="关闭">✕</button>
       </div>
     </div>
 
@@ -339,9 +339,9 @@
         <span id="cdHMS">00:00:00</span><span class="timer-ms" id="cdMS">.000</span>
       </div>
       <div class="quick-actions hide-on-ghost">
-        <button class="q-btn" onclick="setQuickTarget('min')">整分</button>
-        <button class="q-btn" onclick="setQuickTarget('half')">半点</button>
-        <button id="toggleBtn" class="q-btn" onclick="toggleTimer()">启动</button>
+        <button id="quickMinBtn" class="q-btn" type="button">整分</button>
+        <button id="quickHalfBtn" class="q-btn" type="button">半点</button>
+        <button id="toggleBtn" class="q-btn" type="button">启动</button>
       </div>
     </div>
 
@@ -349,8 +349,8 @@
       <div class="setting-row">
         <span>定点发车:</span>
         <input id="targetInput" class="setting-input" type="text" value="20:00:00.000" placeholder="HH:MM:SS.mmm" />
-        <button class="icon-btn" onclick="applyCustomTarget()">设定</button>
-        <button class="icon-btn" onclick="saveCurrentPreset()" title="存为预设">+存</button>
+        <button id="applyTargetBtn" class="icon-btn" type="button">设定</button>
+        <button id="savePresetBtn" class="icon-btn" type="button" title="存为预设">+存</button>
       </div>
 
       <div class="preset-section">
@@ -360,18 +360,18 @@
 
       <div class="setting-row">
         <span>背景透明度: <b id="alphaVal" style="color:#00ff9d">82%</b></span>
-        <input id="alphaSlider" type="range" min="0" max="100" step="5" value="82" style="width:130px" oninput="updateAlpha(this.value)" />
+        <input id="alphaSlider" type="range" min="0" max="100" step="5" value="82" style="width:130px" />
       </div>
 
       <div class="setting-row">
         <span>延迟补偿: <b id="offsetVal" style="color:#facc15">-150ms</b></span>
-        <input id="offsetSlider" type="range" min="-500" max="500" step="10" value="-150" style="width:130px" oninput="updateOffset(this.value)" />
+        <input id="offsetSlider" type="range" min="-500" max="500" step="10" value="-150" style="width:130px" />
       </div>
 
       <div class="setting-row">
         <span>提示音量:</span>
-        <input id="volSlider" type="range" min="0" max="100" value="80" style="width:105px" oninput="updateVol(this.value)" />
-        <button class="icon-btn" onclick="playBeep(880, 0.12)">试听</button>
+        <input id="volSlider" type="range" min="0" max="100" value="80" style="width:105px" />
+        <button id="testBeepBtn" class="icon-btn" type="button">试听</button>
       </div>
 
       <div id="hintBar" class="hint-bar">快捷键: F5校准 · F6清零 · F7启停 · F8纯字 · F9穿透</div>
@@ -390,7 +390,7 @@
     let targetTimestamp = 0;
     let isRunning = false;
     let isClickThrough = false;
-    let globalShortcutsBound = false;
+    const registeredGlobalKeys = new Set();
     let lastBeepSec = -1;
     let audioCtx = null;
     let hintTimer = null;
@@ -418,6 +418,26 @@
 
     bindDragArea(document.getElementById('dragBar'));
     bindDragArea(document.getElementById('clockDragArea'));
+
+    // 统一通过 addEventListener 绑定交互，彻底避免 Tauri CSP nonce 拦截内联 onclick/oninput
+    document.getElementById('restoreGhostBtn').addEventListener('click', () => toggleGhostMode());
+    document.getElementById('syncBtn').addEventListener('click', () => syncNetworkTime());
+    document.getElementById('ghostBtn').addEventListener('click', () => toggleGhostMode());
+    document.getElementById('passBtn').addEventListener('click', () => toggleClickThrough());
+    document.getElementById('drawerBtn').addEventListener('click', () => toggleDrawer());
+    document.getElementById('closeBtn').addEventListener('click', () => closeApp());
+    document.getElementById('quickMinBtn').addEventListener('click', () => setQuickTarget('min'));
+    document.getElementById('quickHalfBtn').addEventListener('click', () => setQuickTarget('half'));
+    document.getElementById('toggleBtn').addEventListener('click', () => toggleTimer());
+    document.getElementById('applyTargetBtn').addEventListener('click', () => applyCustomTarget());
+    document.getElementById('savePresetBtn').addEventListener('click', () => saveCurrentPreset());
+    document.getElementById('alphaSlider').addEventListener('input', (e) => updateAlpha(e.target.value));
+    document.getElementById('offsetSlider').addEventListener('input', (e) => updateOffset(e.target.value));
+    document.getElementById('volSlider').addEventListener('input', (e) => updateVol(e.target.value));
+    document.getElementById('testBeepBtn').addEventListener('click', () => playBeep(880, 0.12));
+    document.getElementById('targetInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') applyCustomTarget();
+    });
 
     async function initWindowInteraction() {
       const win = window.__TAURI__?.window?.appWindow;
@@ -625,19 +645,19 @@
 
         const label = document.createElement('span');
         label.innerText = timeStr.endsWith('.000') ? timeStr.slice(0, 8) : timeStr;
-        label.onclick = () => applyCustomTarget(timeStr);
+        label.addEventListener('click', () => applyCustomTarget(timeStr));
 
         const del = document.createElement('span');
         del.className = 'preset-del';
         del.innerText = '×';
         del.title = '删除预设';
-        del.onclick = (e) => {
+        del.addEventListener('click', (e) => {
           e.stopPropagation();
           presets.splice(idx, 1);
           persistPresets();
           renderPresets();
           syncWindowSize();
-        };
+        });
 
         chip.appendChild(label);
         chip.appendChild(del);
@@ -769,17 +789,15 @@
           ['F8', () => toggleGhostMode()],
           ['F9', () => toggleClickThrough()]
         ];
-        let count = 0;
         for (const [key, handler] of bindings) {
           try {
             const already = await gs.isRegistered(key);
             if (!already) {
               await gs.register(key, handler);
             }
-            count++;
+            registeredGlobalKeys.add(key);
           } catch (e) {}
         }
-        if (count > 0) globalShortcutsBound = true;
       } catch (e) {}
     }
 
@@ -791,9 +809,9 @@
       }
     }
 
-    // 非 Tauri 环境或全局快捷键未生效时的窗口内快捷键兜底
+    // 单个按键若未注册成全局快捷键，自动回退为窗口内快捷键
     window.addEventListener('keydown', (e) => {
-      if (globalShortcutsBound) return;
+      if (registeredGlobalKeys.has(e.key)) return;
       if (e.key === 'F5') { e.preventDefault(); syncNetworkTime(); }
       if (e.key === 'F6') { e.preventDefault(); resetTimer(); }
       if (e.key === 'F7') { e.preventDefault(); toggleTimer(); }
