@@ -315,9 +315,9 @@
 
   <div id="capsule">
     <div class="top-bar hide-on-ghost">
-      <div class="drag-handle" id="dragBar" data-tauri-drag-region>
+      <div class="drag-handle" id="dragBar">
         <span id="syncDot" class="sync-dot" title="等待校准"></span>
-        <span data-tauri-drag-region>✥ 按住拖动</span>
+        <span>✥ 按住拖动</span>
       </div>
       <div class="status-group">
         <button class="icon-btn" onclick="syncNetworkTime()" title="校准网络时间 (F5)">校准</button>
@@ -329,7 +329,7 @@
     </div>
 
     <div class="row-clock">
-      <div class="clock-digits" data-tauri-drag-region>
+      <div class="clock-digits" id="clockDragArea" style="cursor: move;">
         <span id="bjHMS">00:00:00</span><span class="clock-ms" id="bjMS">.000</span>
       </div>
     </div>
@@ -402,11 +402,37 @@
     updateAlpha(bgAlpha);
     renderPresets();
 
-    document.getElementById('dragBar').addEventListener('mousedown', (e) => {
-      if (e.button === 0 && window.__TAURI__?.window?.appWindow) {
-        window.__TAURI__.window.appWindow.startDragging().catch(() => {});
-      }
-    });
+    function bindDragArea(el) {
+      if (!el) return;
+      el.addEventListener('mousedown', async (e) => {
+        if (e.button !== 0 || isClickThrough) return;
+        const win = window.__TAURI__?.window?.appWindow;
+        if (!win) return;
+        e.preventDefault();
+        try {
+          await win.setFocus();
+          await win.startDragging();
+        } catch (err) {}
+      });
+    }
+
+    bindDragArea(document.getElementById('dragBar'));
+    bindDragArea(document.getElementById('clockDragArea'));
+
+    async function initWindowInteraction() {
+      const win = window.__TAURI__?.window?.appWindow;
+      const LogicalSize = window.__TAURI__?.window?.LogicalSize;
+      if (!win) return;
+      try {
+        await win.show();
+        if (LogicalSize) {
+          // 强制触发 Windows 11 DWM 重算透明无边框窗口的命中测试层
+          await win.setSize(new LogicalSize(355, 126));
+          await win.setSize(new LogicalSize(355, 125));
+        }
+        await win.setFocus();
+      } catch (e) {}
+    }
 
     function loadPresets() {
       try {
@@ -813,6 +839,7 @@
     }
 
     window.addEventListener('load', () => {
+      initWindowInteraction();
       setTimeout(registerGlobalShortcuts, 500);
     });
     syncNetworkTime();
